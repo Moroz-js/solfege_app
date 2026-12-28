@@ -231,47 +231,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final height = MediaQuery.sizeOf(context).height;
     final compact = height < 700;
     final short = height < 600;
-    final avatar = Container(
-      width: compact ? 58 : 86,
-      height: compact ? 58 : 86,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white70, width: 1.5),
-          gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFB2DDFF),
-                Color(0xFFBDA9FF),
-                Color(0xFFF9B2D7)
-              ]),
-          boxShadow: const [
-            BoxShadow(color: Color(0x668D83FF), blurRadius: 28, spreadRadius: 6)
-          ]),
-      child: name.isEmpty
-          ? const Icon(Icons.person_outline,
-              color: AppColors.textOnAccent, size: 42)
-          : Text(name.characters.first.toUpperCase(),
-              style: theme.displaySmall?.copyWith(
-                  color: AppColors.textOnAccent, fontSize: compact ? 28 : 38)),
-    );
-    final identity = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment:
-            compact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-        children: [
-          if (name.isNotEmpty)
-            Text(name,
-                textAlign: compact ? TextAlign.start : TextAlign.center,
-                style: compact ? theme.titleLarge : theme.headlineSmall),
-          if (_profile?.musicianLevel != null)
-            Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(_profile!.musicianLevel!.labelRu,
-                    style:
-                        theme.bodyMedium?.copyWith(color: AppColors.primary))),
-        ]);
     return Scaffold(
       body: SafeArea(
         child: _isLoading
@@ -290,7 +249,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: const Text('Выйти из аккаунта')),
                         ])))
                 : SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(vertical: compact ? 10 : 18),
+                    padding:
+                        EdgeInsets.only(top: 18, bottom: compact ? 10 : 18),
                     child: Column(children: [
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: inset),
@@ -304,30 +264,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               icon: const Icon(Icons.edit_outlined, size: 20)),
                         ]),
                       ),
-                      if (!compact)
-                        WaveField(height: 132, open: true, child: avatar),
+                      WaveField(
+                          height: 154,
+                          open: true,
+                          child: Container(
+                            width: 98,
+                            height: 98,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                    color: Colors.white70, width: 1.5),
+                                gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFFB2DDFF),
+                                      Color(0xFFBDA9FF),
+                                      Color(0xFFF9B2D7)
+                                    ]),
+                                boxShadow: const [
+                                  BoxShadow(
+                                      color: Color(0x668D83FF),
+                                      blurRadius: 28,
+                                      spreadRadius: 6)
+                                ]),
+                            child: name.isEmpty
+                                ? const Icon(Icons.person_outline,
+                                    color: AppColors.textOnAccent, size: 42)
+                                : Text(name.characters.first.toUpperCase(),
+                                    style: theme.displaySmall?.copyWith(
+                                        color: AppColors.textOnAccent)),
+                          )),
                       Padding(
                           padding: EdgeInsets.symmetric(horizontal: inset),
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                if (compact)
-                                  Padding(
-                                      padding:
-                                          EdgeInsets.only(top: short ? 8 : 14),
-                                      child: Row(children: [
-                                        avatar,
-                                        const SizedBox(width: 16),
-                                        Expanded(child: identity)
-                                      ]))
-                                else
-                                  identity,
-                                SizedBox(
-                                    height: short
-                                        ? 12
-                                        : compact
-                                            ? 18
-                                            : 26),
+                                if (name.isNotEmpty)
+                                  Text(name,
+                                      textAlign: TextAlign.center,
+                                      style: theme.headlineSmall),
+                                if (_profile?.musicianLevel != null)
+                                  Text(_profile!.musicianLevel!.labelRu,
+                                      textAlign: TextAlign.center,
+                                      style: theme.bodyMedium),
+                                const SizedBox(height: 26),
                                 DecoratedBox(
                                   decoration: BoxDecoration(
                                       gradient: const LinearGradient(colors: [
