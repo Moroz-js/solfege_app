@@ -228,7 +228,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final name = _profile?.displayName.trim() ?? '';
     final theme = Theme.of(context).textTheme;
     final inset = MediaQuery.sizeOf(context).width < 360 ? 16.0 : 24.0;
-    final compact = MediaQuery.sizeOf(context).height < 700;
+    final height = MediaQuery.sizeOf(context).height;
+    final compact = height < 700;
+    final short = height < 600;
     final avatar = Container(
       width: compact ? 58 : 86,
       height: compact ? 58 : 86,
@@ -311,7 +313,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               children: [
                                 if (compact)
                                   Padding(
-                                      padding: const EdgeInsets.only(top: 14),
+                                      padding:
+                                          EdgeInsets.only(top: short ? 8 : 14),
                                       child: Row(children: [
                                         avatar,
                                         const SizedBox(width: 16),
@@ -319,7 +322,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ]))
                                 else
                                   identity,
-                                SizedBox(height: compact ? 18 : 26),
+                                SizedBox(
+                                    height: short
+                                        ? 12
+                                        : compact
+                                            ? 18
+                                            : 26),
                                 DecoratedBox(
                                   decoration: BoxDecoration(
                                       gradient: const LinearGradient(colors: [
@@ -353,11 +361,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     ],
                                   ),
                                 ),
-                                SizedBox(height: compact ? 16 : 26),
+                                SizedBox(
+                                    height: short
+                                        ? 12
+                                        : compact
+                                            ? 16
+                                            : 26),
                                 Text('Аккаунт', style: theme.titleLarge),
-                                const SizedBox(height: 12),
+                                SizedBox(height: short ? 6 : 12),
                                 _account(user),
-                                const SizedBox(height: 12),
+                                SizedBox(height: short ? 4 : 12),
                                 Align(
                                     alignment: Alignment.centerLeft,
                                     child: TextButton.icon(
@@ -502,7 +515,7 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ExpansionTile(
-      minTileHeight: 56,
+      minTileHeight: MediaQuery.sizeOf(context).height < 600 ? 48 : 56,
       controller: controller,
       expansionAnimationStyle:
           controller == null ? null : AnimationStyle.noAnimation,
