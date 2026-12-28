@@ -64,6 +64,7 @@ class _Level0PlayerState extends State<Level0Player> {
 
   AudioProfile? _profile;
   Level0Step? _listeningOnly;
+  bool _ungraded = false;
 
   Level0Step? get _step =>
       _summary ? null : _listeningOnly ?? widget.plan.steps[_index];
@@ -84,7 +85,7 @@ class _Level0PlayerState extends State<Level0Player> {
             alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
       }
     });
-    if (_listeningOnly == null) widget.onGradedAnswer?.call(correct);
+    if (!_ungraded) widget.onGradedAnswer?.call(correct);
   }
 
   void _advance() {
@@ -97,18 +98,16 @@ class _Level0PlayerState extends State<Level0Player> {
       widget.onFinished(Level0Result(
         lessonId: widget.plan.lessonId,
         // Choosing a recording does not measure the motor skill.
-        answers:
-            _listeningOnly == null ? List.unmodifiable(_answers) : const [],
+        answers: !_ungraded ? List.unmodifiable(_answers) : const [],
         trainPracticeSetIds: widget.plan.trainPracticeSetIds,
       ));
       return;
     }
     setState(() {
       _index += 1;
-      if (_listeningOnly != null) {
-        _listeningOnly =
-            pulseListeningExample(widget.plan.steps[_index].pulse!);
-      }
+      final pulse = widget.plan.steps[_index].pulse;
+      _listeningOnly =
+          _ungraded && pulse != null ? pulseListeningExample(pulse) : null;
       _feedback = null;
     });
   }
@@ -226,14 +225,16 @@ class _Level0PlayerState extends State<Level0Player> {
                   height: MediaQuery.sizeOf(context).height < 700 ? 75 : 125,
                   success: _feedback != null && _lastCorrect),
             const SizedBox(height: 14),
-            if (step.audio != null ||
+            if (step.sequence.isNotEmpty ||
+                step.staff.isNotEmpty ||
+                step.audio != null ||
                 step.sounds.isNotEmpty ||
                 step.keyMidi.isNotEmpty)
               CoachTarget(
                 id: 'lesson-answer',
                 child: ListeningTask(
                   step: step,
-                  freeReplays: widget.plan.freeReplays,
+                  freeReplays: step.replays ?? widget.plan.freeReplays,
                   player: widget.player,
                   answered: _feedback != null,
                   onAnswer: (correct) => _mark(correct,
@@ -251,6 +252,7 @@ class _Level0PlayerState extends State<Level0Player> {
                   profile: step.calibrate ? _profile : const AudioProfile(),
                   onCalibrated: (profile) => setState(() => _profile = profile),
                   onAlternative: () => setState(() {
+                    _ungraded = true;
                     _listeningOnly = pulseListeningExample(step.pulse!);
                   }),
                   onResult: (result) => _mark(result.correct, result.feedback),
@@ -327,7 +329,7 @@ class _Level0PlayerState extends State<Level0Player> {
         Text('Итог', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
         Text('Верно $_correct из $_answered'),
-        if (_listeningOnly != null)
+        if (_ungraded)
           const Text(
               'Задание на слух пройдено. Точность касаний не оценивалась.',
               textAlign: TextAlign.center),
