@@ -209,6 +209,7 @@ supabase functions deploy gemini-chat --project-ref zehmcszijutthmeswtci
 `apksigner verify --print-certs` и разрешение `android.permission.INTERNET`
 через `aapt2 dump permissions` на собранном APK.
 
-Исходник значка для Android, iOS и web — [app_icon.svg](assets/app_icon.svg).
+Мастер значка — [PNG 1024×1024](ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png).
+Экраны приветствия и входа используют [версию 192×192](assets/app_icon.png).
 При смене значка экспортируйте его в существующие размеры PNG для всех трёх
 платформ. Для iOS сохраняйте непрозрачный фон.

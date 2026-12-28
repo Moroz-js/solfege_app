@@ -59,7 +59,10 @@ class AuthWave extends StatelessWidget {
       this.open = false,
       this.success = false,
       this.icon,
+      this.showLogo = false,
       this.intensity = 1});
+
+  final bool showLogo;
 
   final double height;
   final bool open;
@@ -75,7 +78,7 @@ class AuthWave extends StatelessWidget {
       intensity: intensity,
       open: open,
       success: success,
-      child: icon == null
+      child: icon == null && !showLogo
           ? null
           : Container(
               width: diameter,
@@ -98,9 +101,14 @@ class AuthWave extends StatelessWidget {
                       blurRadius: 1),
                 ],
               ),
-              child: Icon(icon,
-                  size: diameter * .55,
-                  color: success ? AppColors.success : AppColors.textPrimary),
+              child: showLogo
+                  ? ClipOval(
+                      child: Image.asset("assets/app_icon.png",
+                          excludeFromSemantics: true, fit: BoxFit.cover))
+                  : Icon(icon,
+                      size: diameter * .55,
+                      color:
+                          success ? AppColors.success : AppColors.textPrimary),
             ),
     );
     if (MediaQuery.disableAnimationsOf(context)) return field;
@@ -134,7 +142,7 @@ class AuthLayout extends StatelessWidget {
       {super.key,
       required this.title,
       required this.subtitle,
-      this.icon = Icons.graphic_eq_rounded,
+      this.icon,
       this.content,
       this.error,
       required this.action,
@@ -143,7 +151,7 @@ class AuthLayout extends StatelessWidget {
 
   final String title;
   final String subtitle;
-  final IconData icon;
+  final IconData? icon;
   final Widget? content;
   final String? error;
   final Widget action;
@@ -187,6 +195,7 @@ class AuthLayout extends StatelessWidget {
                       height: waveHeight,
                       open: true,
                       success: success,
+                      showLogo: icon == null,
                       icon: icon),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 22),

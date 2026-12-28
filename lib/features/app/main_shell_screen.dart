@@ -271,7 +271,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 ),
                 _ShellTab(
                   label: 'Практика',
-                  icon: Icons.graphic_eq_rounded,
+                  icon: Icons.music_note_rounded,
                   screen: PracticeMapScreen(
                       catalog: binding.catalog,
                       isMastered: isMastered,
