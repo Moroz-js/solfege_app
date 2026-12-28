@@ -131,8 +131,7 @@ List<Level0Step> _finals(Lesson lesson, Random random) {
       ];
     case 'L01-03':
       return [
-        _keys('Нажмите основной звук аккорда Am на клавиатуре.', [69],
-            letters: true, top: 71)
+        _keys('Нажмите основной звук аккорда Am.', [69], letters: true, top: 71)
       ];
     case 'L01-04':
       final octave = 3 + random.nextInt(3);
@@ -266,7 +265,7 @@ List<Level0Step> _finals(Lesson lesson, Random random) {
         ..sort((a, b) => notes[a].compareTo(notes[b]));
       return [
         _order(
-            'Пронумеруйте ноты слева направо от 1 до 4. Выберите их номера от самой низкой до самой высокой.',
+            'Ноты 1–4 идут слева направо. Выберите номера от самой низкой ноты до самой высокой.',
             ['1', '2', '3', '4'],
             order,
             staff: notes)

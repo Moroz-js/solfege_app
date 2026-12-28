@@ -219,10 +219,7 @@ class _StageRunScreenState extends State<StageRunScreen> {
     }
     setState(() {
       _correctAnswer = ok;
-      _detail = feedback ??
-          (ok
-              ? 'Верный ответ — ${_task.answer}.'
-              : 'Правильный ответ — ${_task.answer}.\n${_plan.errorFeedback}');
+      _detail = feedback ?? (ok ? null : 'Правильный ответ — ${_task.answer}.');
       _wrongBar =
           ok || !_task.namesBars ? null : wrongBarOf(value, _task.answer);
     });

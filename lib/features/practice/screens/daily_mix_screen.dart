@@ -108,6 +108,7 @@ class _DailyMixScreenState extends State<DailyMixScreen> {
     final item = _items[_index];
     final last = _index + 1 >= _items.length;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
             child: KeyedSubtree(

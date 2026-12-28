@@ -143,7 +143,10 @@ class _Level0PlayerState extends State<Level0Player> {
           Expanded(
             child: SingleChildScrollView(
               key: ValueKey(_summary ? count : _index),
-              padding: EdgeInsets.symmetric(vertical: coaching ? 10 : 28),
+              padding: EdgeInsets.symmetric(
+                  vertical: coaching || MediaQuery.sizeOf(context).height < 650
+                      ? 10
+                      : 28),
               child: step == null
                   ? _summaryView(context)
                   : step.isExplanation
@@ -219,8 +222,11 @@ class _Level0PlayerState extends State<Level0Player> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (CoachScope.maybeOf(context)?.inLesson != true ||
-                MediaQuery.sizeOf(context).height >= 700)
+            if (step.staff.isEmpty &&
+                (MediaQuery.sizeOf(context).height >= 700 ||
+                    (CoachScope.maybeOf(context)?.inLesson != true &&
+                        step.options.length < 4 &&
+                        step.sequence.isEmpty)))
               WaveField(
                   height: MediaQuery.sizeOf(context).height < 700 ? 75 : 125,
                   success: _feedback != null && _lastCorrect),
