@@ -182,3 +182,33 @@ supabase functions deploy gemini-chat --project-ref zehmcszijutthmeswtci
 
 Выберите закреплённый SDK, подключите устройство и выполните `flutter devices`.
 Запускайте с `--dart-define-from-file=dart_defines.json`.
+
+### Подпись Android
+
+В вариантах debug и profile сохранён прежний идентификатор
+`com.example.solfege_app`. Для release используется
+`io.github.axmadjan777.solfege`. Он устанавливается отдельно и не получает
+локальные данные старой установки. Перед переходом проверьте синхронизацию
+прогресса в исходном аккаунте.
+
+Для release укажите выделенный ключ подписи через окружение сборки или
+локальный файл `android/key.properties`, исключённый из Git. Переменные
+окружения имеют приоритет. Путь к хранилищу задаётся абсолютным или
+относительно каталога `android/`.
+
+| Переменная окружения | Поле файла |
+|---|---|
+| `SOLFEGE_STORE_FILE` | `storeFile` |
+| `SOLFEGE_STORE_PASSWORD` | `storePassword` |
+| `SOLFEGE_KEY_ALIAS` | `keyAlias` |
+| `SOLFEGE_KEY_PASSWORD` | `keyPassword` |
+
+Соберите APK командой `flutter build apk --release --dart-define-from-file=dart_defines.json`.
+Без параметров подписи сборка release останавливается. Ключ и пароли не
+передавайте в Dart или Git. Перед выпуском проверьте сертификат через
+`apksigner verify --print-certs` и разрешение `android.permission.INTERNET`
+через `aapt2 dump permissions` на собранном APK.
+
+Исходник значка для Android, iOS и web — [app_icon.svg](assets/app_icon.svg).
+При смене значка экспортируйте его в существующие размеры PNG для всех трёх
+платформ. Для iOS сохраняйте непрозрачный фон.

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="night" cx="0.48" cy="0.38" r="0.73">
+      <stop stop-color="#342866"/>
+      <stop offset="0.65" stop-color="#19182e"/>
+      <stop offset="1" stop-color="#0b0c18"/>
+    </radialGradient>
+    <linearGradient id="wave" x1="170" y1="440" x2="860" y2="580" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7ceafa"/>
+      <stop offset="0.48" stop-color="#bfbbff"/>
+      <stop offset="1" stop-color="#ffaacb"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#night)" d="M0 0H1024V1024H0Z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="url(#wave)" stroke-width="62" d="M188 480v68m130-168v262m130-416v572m130-408v246m130-328v408m130-266v124"/>
+    <path stroke="#f5f4ff" stroke-width="36" d="M172 521c111 0 174-147 275-147 102 0 143 239 263 239 58 0 89-90 142-90"/>
+  </g>
+</svg>
