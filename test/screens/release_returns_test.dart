@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solfege_app/features/curriculum/data/curriculum_asset_source.dart';
 import 'package:solfege_app/features/curriculum/data/curriculum_catalog.dart';
 import 'package:solfege_app/features/practice/progress/clock.dart';
+import 'package:solfege_app/features/practice/progress/attempt.dart';
+import 'package:solfege_app/features/practice/progress/progress_rules.dart';
 import 'package:solfege_app/features/practice/progress/practice_attempt.dart';
 import 'package:solfege_app/features/practice/progress/progress_store.dart';
 import 'package:solfege_app/features/practice/screens/daily_mix_screen.dart';
@@ -94,5 +96,39 @@ void main() {
       }
     }
     expect(store.book.attempts, hasLength(4));
+  });
+
+  testWidgets(
+      'Three weak skills ending on correct answers can still be repaired',
+      (tester) async {
+    const ids = ['L00-03', 'L00-04', 'L00-05'];
+    for (final id in ids) {
+      final lesson = catalog.findLesson(id)!;
+      recordLessonResult(
+          store: store,
+          catalog: catalog,
+          lesson: lesson,
+          answers: const [false, true, false, true, false, true]);
+      expect(store.snapshot(lesson.primaryCompetency).status,
+          CompetencyStatus.needsReview);
+    }
+    expect(store.openErrorTags(), isEmpty);
+    expect(repairTopics(catalog, store.book, track: 'perception'), ids);
+    expect(repairTopics(catalog, store.book, track: 'rhythm'), isEmpty);
+    expect(
+        lessonGate(
+            lesson: catalog.findLesson(ids.first)!,
+            catalog: catalog,
+            isMastered: (id) => id == 'snd.pitch_direction',
+            needsReview: (id) =>
+                store.snapshot(id).status == CompetencyStatus.needsReview),
+        LessonGate.open);
+    await tester.pumpWidget(MaterialApp(
+        home: ErrorQueueScreen(
+            store: store,
+            catalog: catalog,
+            skillTrack: 'perception',
+            onColdReview: (_) {})));
+    expect(find.byType(ListTile), findsNWidgets(3));
   });
 }

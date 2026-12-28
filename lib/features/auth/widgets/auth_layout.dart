@@ -136,6 +136,7 @@ class AuthLayout extends StatelessWidget {
       required this.subtitle,
       this.icon = Icons.graphic_eq_rounded,
       this.content,
+      this.error,
       required this.action,
       this.secondary,
       this.success = false});
@@ -144,6 +145,7 @@ class AuthLayout extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final Widget? content;
+  final String? error;
   final Widget action;
   final Widget? secondary;
   final bool success;
@@ -215,6 +217,15 @@ class AuthLayout extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(22, compact ? 12 : 24, 22, 0),
               child: Column(children: [
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Semantics(
+                        liveRegion: true,
+                        child: Text(error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppColors.error))),
+                  ),
                 action,
                 if (secondary != null) ...[
                   const SizedBox(height: 6),

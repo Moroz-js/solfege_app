@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 
 import '../../core/theme/app_colors.dart';
+import '../../core/supabase/supabase_client_provider.dart';
+import '../practice/progress/account_progress_store.dart';
 import '../ai/screens/ai_chat_screen.dart';
 import '../coach/coach_catalog.dart';
 import '../coach/coach_controller.dart';
@@ -22,7 +24,10 @@ class MainShellScreen extends StatefulWidget {
       required this.userId,
       required this.sessionUserId,
       this.lessonPlayer,
+      this.onSignOut,
       this.progressLoader});
+
+  final VoidCallback? onSignOut;
 
   final String userId;
   final PracticeAudioPlayer? lessonPlayer;
@@ -39,7 +44,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
   var _coachBound = false;
   var _tourRunning = false;
   CoachController? _coach;
-  late final Future<PracticeProgressBinding> _progress;
+  late Future<PracticeProgressBinding> _progress;
+  bool _recovering = false;
   PracticeProgressBinding? _binding;
   var _accountActive = true;
 
@@ -64,7 +70,29 @@ class _MainShellScreenState extends State<MainShellScreen> {
       throw PracticeAccountChanged();
     }
     _binding = binding;
+    if (_coach != null) _loadCoach(_coach!);
     return binding;
+  }
+
+  Future<void> _recover(DamagedProgress problem) async {
+    if (_recovering || !_isCurrent) return;
+    setState(() => _recovering = true);
+    try {
+      await recoverDamagedProgress(
+          userId: widget.userId,
+          damaged: problem,
+          isCurrent: () => _isCurrent,
+          remote: PracticeBookSync(SupabaseClientProvider.client));
+      if (_isCurrent) setState(() => _progress = _loadProgress());
+    } catch (_) {
+      if (mounted && _isCurrent) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Не удалось восстановить облачную копию. Повторите попытку позже.')));
+      }
+    } finally {
+      if (mounted) setState(() => _recovering = false);
+    }
   }
 
   void _onAccountChanged() {
@@ -93,7 +121,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
       if (mounted) setState(() => _index = tab);
     };
     coach.addListener(_onCoach);
-    _loadCoach(coach);
+    if (_binding != null) _loadCoach(coach);
   }
 
   Future<void> _loadCoach(CoachController coach) async {
@@ -141,9 +169,37 @@ class _MainShellScreenState extends State<MainShellScreen> {
           return const Scaffold(
               body: Center(child: CircularProgressIndicator()));
         }
-        if (snapshot.hasError) {
-          return const Scaffold(
-              body: Center(child: Text('Не удалось загрузить прогресс')));
+        if (snapshot.connectionState == ConnectionState.done &&
+            snapshot.hasError) {
+          final problem = snapshot.error;
+          return Scaffold(
+              body: SafeArea(
+                  child: Center(
+                      child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Не удалось загрузить прогресс'),
+              if (problem is DamagedProgress) ...[
+                const SizedBox(height: 12),
+                const Text(
+                    'Данные на устройстве повреждены. При восстановлении мы сохраним исходную запись отдельно и загрузим вашу книгу из облака.',
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton(
+                    onPressed: _recovering ? null : () => _recover(problem),
+                    child: const Text('Восстановить из облака')),
+              ],
+              TextButton(
+                  onPressed: _recovering
+                      ? null
+                      : () => setState(() => _progress = _loadProgress()),
+                  child: const Text('Повторить')),
+              if (widget.onSignOut != null)
+                TextButton(
+                    onPressed: widget.onSignOut,
+                    child: const Text('Выйти из аккаунта')),
+            ]),
+          ))));
         }
         if (!snapshot.hasData) {
           return const Scaffold(

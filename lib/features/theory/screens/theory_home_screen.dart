@@ -128,14 +128,16 @@ class _Home extends StatelessWidget {
           }
 
           return TheoryLevelScreen(
+            started: (id) =>
+                progress?.book.competencies.containsKey(id) ?? false,
             reviewAction: (lesson) => _reviewAction(lesson, open),
             catalog: catalog,
             isMastered: isMastered,
             needsReview: needsReview,
             onRepair: progress == null
                 ? null
-                : (lesson) {
-                    Navigator.of(context).push(
+                : (lesson) async {
+                    await Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => ErrorQueueScreen(
                           store: progress!,
@@ -147,6 +149,7 @@ class _Home extends StatelessWidget {
                         ),
                       ),
                     );
+                    if (context.mounted) refresh(() {});
                   },
             onOpen: (lesson) => open(lesson, Level0Plan.fromLesson(lesson)),
           );
