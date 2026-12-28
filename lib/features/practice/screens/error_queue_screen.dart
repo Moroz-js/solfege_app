@@ -8,6 +8,7 @@ import '../audio/practice_audio_player.dart';
 import '../audio/synthetic_practice_audio_player.dart';
 import '../progress/clock.dart';
 import '../progress/practice_attempt.dart';
+import '../progress/progress_rules.dart';
 import '../progress/progress_store.dart';
 import '../trainers/error_queue.dart';
 import '../widgets/practice_visuals.dart';
@@ -40,13 +41,17 @@ class ErrorQueueScreen extends StatefulWidget {
 class _ErrorQueueScreenState extends State<ErrorQueueScreen> {
   @override
   Widget build(BuildContext context) {
-    final tags = widget.catalog == null || widget.skillTrack == null
+    final catalog = widget.catalog;
+    final tags = catalog == null || widget.skillTrack == null
         ? ErrorQueue.openTags(widget.store.book.attempts)
         : ErrorQueue.openTagsOnTrack(
             attempts: widget.store.book.attempts,
-            catalog: widget.catalog!,
+            catalog: catalog,
             skillTrack: widget.skillTrack!,
           );
+    if (catalog != null) {
+      tags.removeWhere((tag) => !isReleasedTask(catalog, tag));
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Работа над ошибками')),
@@ -99,23 +104,26 @@ class _ErrorQueueScreenState extends State<ErrorQueueScreen> {
         MaterialPageRoute<void>(
           builder: (routeContext) => Level0Player(
             plan: Level0Plan.fromLesson(lesson),
+            player: widget.player,
             onFinished: (result) {
               recordLessonResult(
                 store: widget.store,
                 catalog: catalog,
                 lesson: lesson,
-                correct: result.correct,
-                total: result.total,
+                answers: result.answers,
               );
-              Navigator.of(routeContext).pop();
             },
+            summaryActions: (_) => FilledButton(
+              onPressed: () => Navigator.of(routeContext).pop(),
+              child: const Text('К работе над ошибками'),
+            ),
           ),
         ),
       );
     } else if (catalog.practiceSets.any((set) => set.id == tag)) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) => PracticeRoundScreen(
+          builder: (_) => openPractice(
             setId: tag,
             player: widget.player ?? SyntheticPracticeAudioPlayer(),
             catalog: catalog,

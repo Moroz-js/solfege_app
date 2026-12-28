@@ -7,11 +7,7 @@ import '../../curriculum/data/curriculum_catalog.dart';
 import '../../curriculum/models/lesson.dart';
 import '../../practice/progress/progress_rules.dart';
 
-/// Уровни 0–4 — только MVP. Уровни 5–11 уже имеют проходимые карточки.
-bool showsOnTheoryList(Lesson lesson) {
-  if (lesson.level <= 4) return lesson.mvpStatus.isMvp;
-  return lesson.level >= 5 && lesson.level <= 11;
-}
+bool showsOnTheoryList(Lesson lesson) => lesson.mvpStatus.isMvp;
 
 class TheoryLevelScreen extends StatelessWidget {
   const TheoryLevelScreen({
@@ -21,6 +17,7 @@ class TheoryLevelScreen extends StatelessWidget {
     this.needsReview,
     required this.onOpen,
     this.onRepair,
+    this.reviewAction,
   });
 
   final CurriculumCatalog catalog;
@@ -28,6 +25,7 @@ class TheoryLevelScreen extends StatelessWidget {
   final bool Function(String competencyId)? needsReview;
   final ValueChanged<Lesson> onOpen;
   final ValueChanged<Lesson>? onRepair;
+  final Widget? Function(Lesson)? reviewAction;
 
   LessonGate _gate(Lesson lesson) => lessonGate(
         lesson: lesson,
@@ -202,6 +200,9 @@ class TheoryLevelScreen extends StatelessWidget {
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final lesson = index == 0 ? featured : rest[index - 1];
+        final review = _gate(lesson) == LessonGate.open
+            ? reviewAction?.call(lesson)
+            : null;
         return Card(
           key: Key('lesson-${lesson.id}'),
           margin: EdgeInsets.zero,
@@ -235,6 +236,7 @@ class TheoryLevelScreen extends StatelessWidget {
                     CoachTarget(id: 'lesson-first', child: hero)
                   else
                     hero,
+                  if (review != null) review,
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 15, 16, 0),
                     child: Row(children: [
@@ -263,6 +265,7 @@ class TheoryLevelScreen extends StatelessWidget {
                         id: 'lesson-first', child: _row(context, lesson))
                   else
                     _row(context, lesson),
+                  if (review != null) review,
                   const Divider(indent: 24, endIndent: 24),
                 ]),
         );

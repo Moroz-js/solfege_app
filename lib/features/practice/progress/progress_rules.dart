@@ -2,6 +2,7 @@ import '../../curriculum/data/curriculum_catalog.dart';
 import '../../curriculum/models/lesson.dart';
 import '../../curriculum/models/practice_set.dart';
 import '../trainers/error_queue.dart';
+import '../trainers/stage_catalog.dart';
 import 'attempt.dart';
 
 /// Шаг `interval_days`: ошибка назад, успешный перенос вперёд.
@@ -37,7 +38,7 @@ class MasteryDecision {
   final DateTime? markedProvisionalAt;
 
   /// Потолок тренировочной сессии — `provisionally_passed`.
-  /// `mastered` ставит только cold review не раньше чем через 20 часов.
+  /// `mastered` ставит только cold review после минимальной задержки из политики.
   static MasteryDecision evaluate({
     required CompetencyStatus current,
     required DateTime? provisionalAt,
@@ -54,18 +55,25 @@ class MasteryDecision {
     Duration minimumDelay = const Duration(hours: 20),
   }) {
     if (coldReview) {
-      final waited = provisionalAt != null &&
-          !now.isBefore(provisionalAt.add(minimumDelay));
-      final coldAttempts = _currentColdReview(attempts);
+      if (current != CompetencyStatus.provisionallyPassed ||
+          provisionalAt == null) {
+        return MasteryDecision(
+            status: current, markedProvisionalAt: provisionalAt);
+      }
+      final due = provisionalAt.add(minimumDelay);
+      final coldAttempts = _currentColdReview(attempts)
+          .where((answer) =>
+              !answer.createdAt.isBefore(due) && !answer.createdAt.isAfter(now))
+          .toList();
       final coldAccuracy = _sessionAccuracy(coldAttempts);
       final coldCount = coldAttempts.length;
       final complete = coldCount >= delayedMinItems && coldAccuracy != null;
-      if (waited && complete && coldAccuracy >= delayedMinAccuracy) {
+      if (complete && coldAccuracy >= delayedMinAccuracy) {
         return MasteryDecision(
             status: CompetencyStatus.mastered,
             markedProvisionalAt: provisionalAt);
       }
-      if (waited && complete) {
+      if (complete) {
         return const MasteryDecision(
             status: CompetencyStatus.needsReview, markedProvisionalAt: null);
       }
@@ -75,9 +83,8 @@ class MasteryDecision {
 
     final demoted = _recentAccuracy(attempts, demotionWindow);
     if (demoted != null && demoted < demotionAccuracyBelow) {
-      return MasteryDecision(
-          status: CompetencyStatus.needsReview,
-          markedProvisionalAt: provisionalAt);
+      return const MasteryDecision(
+          status: CompetencyStatus.needsReview, markedProvisionalAt: null);
     }
 
     final window = _last(attempts, immediateWindow);
@@ -92,7 +99,10 @@ class MasteryDecision {
           : CompetencyStatus.provisionallyPassed;
       return MasteryDecision(
         status: capped,
-        markedProvisionalAt: provisionalAt ?? now,
+        markedProvisionalAt: current == CompetencyStatus.provisionallyPassed ||
+                current == CompetencyStatus.mastered
+            ? provisionalAt ?? now
+            : now,
       );
     }
 
@@ -165,11 +175,25 @@ LessonGate lessonGate({
   final waiting = catalog.competencies
       .where((competency) =>
           competency.skillTrack == lesson.skillTrack &&
-          needsReview(competency.id))
+          needsReview(competency.id) &&
+          _hasReleasedExercise(catalog, competency.id))
       .length;
   if (ErrorQueue.repairInsteadOfNewLesson(waiting)) return LessonGate.repair;
   return LessonGate.open;
 }
+
+bool _hasReleasedExercise(CurriculumCatalog catalog, String id) =>
+    catalog.lessons
+        .any((l) => l.mvpStatus.isMvp && l.primaryCompetency == id) ||
+    catalog.practiceSets.any((set) =>
+        stageSessionSetIds.contains(set.id) &&
+        set.mvpStatus.isMvp &&
+        set.stages
+            .any((s) => _inRelease(set, s) && s.competencyIds.contains(id)));
+
+bool _inRelease(PracticeSet set, PracticeStage stage) =>
+    stage.mvpStatus.isMvp &&
+    stageUnavailableReason(set.id, stage.stage) == null;
 
 /// Урок открыт, когда `primary_competency` каждой предпосылки-урока в `mastered`.
 bool isLessonOpen({
@@ -177,6 +201,7 @@ bool isLessonOpen({
   required CurriculumCatalog catalog,
   required bool Function(String competencyId) isMastered,
 }) {
+  if (!lesson.mvpStatus.isMvp) return false;
   for (final ref in lesson.prerequisites) {
     final earlierId = ref.lessonId;
     if (earlierId == null) continue;
@@ -186,8 +211,8 @@ bool isLessonOpen({
   return true;
 }
 
-/// Тренажёр открыт, когда освоены opener-уроки из списка 56. Уроки вне MVP замок не держат.
-bool isTrainerOpen({
+/// Уроки вне текущего релиза не блокируют тренажёр.
+Lesson? firstPendingPracticeLesson({
   required PracticeSet set,
   required CurriculumCatalog catalog,
   required bool Function(String competencyId) isMastered,
@@ -195,7 +220,44 @@ bool isTrainerOpen({
   for (final lessonId in set.openedByLessonIds) {
     final lesson = catalog.findLesson(lessonId);
     if (lesson == null || !lesson.mvpStatus.isMvp) continue;
-    if (!isMastered(lesson.primaryCompetency)) return false;
+    if (!isMastered(lesson.primaryCompetency)) return lesson;
   }
-  return true;
+  return null;
+}
+
+bool isTrainerOpen({
+  required PracticeSet set,
+  required CurriculumCatalog catalog,
+  required bool Function(String competencyId) isMastered,
+}) =>
+    firstPendingPracticeLesson(
+        set: set, catalog: catalog, isMastered: isMastered) ==
+    null;
+
+/// У сервисных разделов нет отдельных экранов нумерованных этапов.
+bool inPracticeRelease(PracticeSet set) =>
+    set.mvpStatus.isMvp &&
+    (set.id == 'PR-15' ||
+        set.id == 'PR-16' ||
+        (stageSessionSetIds.contains(set.id) &&
+            set.stages.any((s) => _inRelease(set, s))));
+
+/// Микс и очередь ошибок могут ссылаться на прежние, уже отложенные задания.
+bool isReleasedTask(CurriculumCatalog catalog, String id) {
+  final lesson = catalog.findLesson(id);
+  if (lesson != null) return lesson.mvpStatus.isMvp;
+  if (!stageSessionSetIds.contains(id)) return false;
+  return catalog.practiceSets
+      .any((set) => set.id == id && inPracticeRelease(set));
+}
+
+/// Один и тот же доступ с карты практики и с экрана итога урока.
+bool canOpenPractice({
+  required PracticeSet set,
+  required CurriculumCatalog catalog,
+  required bool Function(String competencyId) isMastered,
+}) {
+  return inPracticeRelease(set) &&
+      (set.id == 'PR-03' ||
+          isTrainerOpen(set: set, catalog: catalog, isMastered: isMastered));
 }

@@ -6,6 +6,7 @@ import '../ai/screens/ai_chat_screen.dart';
 import '../coach/coach_catalog.dart';
 import '../coach/coach_controller.dart';
 import '../coach/coach_layer.dart';
+import '../practice/audio/practice_audio_player.dart';
 import '../practice/progress/attempt.dart';
 import '../practice/progress/practice_progress_binding.dart';
 import '../practice/progress/practice_book_sync.dart';
@@ -20,9 +21,11 @@ class MainShellScreen extends StatefulWidget {
       {super.key,
       required this.userId,
       required this.sessionUserId,
+      this.lessonPlayer,
       this.progressLoader});
 
   final String userId;
+  final PracticeAudioPlayer? lessonPlayer;
   final ValueListenable<String?> sessionUserId;
   final Future<PracticeProgressBinding> Function(
       String userId, bool Function() isCurrent)? progressLoader;
@@ -147,6 +150,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
               body: Center(child: CircularProgressIndicator()));
         }
         final binding = snapshot.data!;
+        bool isMastered(String id) =>
+            binding.progress.snapshot(id).status == CompetencyStatus.mastered;
+
         return AnimatedBuilder(
             animation: binding.progress,
             builder: (context, _) {
@@ -160,7 +166,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   icon: Icons.menu_book_rounded,
                   coachId: 'nav-theory',
                   screen: TheoryHomeScreen(
+                    player: widget.lessonPlayer,
                     catalog: binding.catalog,
+                    isMastered: isMastered,
                     progress: binding.progress,
                     clock: binding.clock,
                     needsReview: (id) =>
@@ -173,6 +181,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   icon: Icons.graphic_eq_rounded,
                   screen: PracticeMapScreen(
                       catalog: binding.catalog,
+                      isMastered: isMastered,
                       progress: binding.progress,
                       clock: binding.clock),
                 ),
