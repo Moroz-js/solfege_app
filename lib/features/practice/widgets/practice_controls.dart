@@ -8,7 +8,12 @@ import '../../scales/utils/treble_staff_layout.dart';
 import '../trainers/note_reading.dart';
 
 class AnswerGrid extends StatelessWidget {
-  const AnswerGrid({super.key, required this.options, required this.onPick});
+  const AnswerGrid(
+      {super.key,
+      required this.options,
+      required this.onPick,
+      this.compact = false});
+  final bool compact;
   final List<String> options;
   final ValueChanged<String> onPick;
 
@@ -30,9 +35,11 @@ class AnswerGrid extends StatelessWidget {
             : long
                 ? 260
                 : 127);
-        final count = duo && !long
-            ? 2
-            : (box.maxWidth / minWidth).floor().clamp(1, options.length);
+        final count = compact && short
+            ? (box.maxWidth >= 480 ? options.length : 4)
+            : duo && !long
+                ? 2
+                : (box.maxWidth / minWidth).floor().clamp(1, options.length);
         final gap = short && !duo ? 8.0 : 12.0;
         final width = (box.maxWidth - gap * (count - 1)) / count;
         return Wrap(
@@ -47,11 +54,13 @@ class AnswerGrid extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     minimumSize: Size(
                         0,
-                        duo
-                            ? 106
-                            : short
-                                ? 72
-                                : 62),
+                        compact
+                            ? 52
+                            : duo
+                                ? 106
+                                : short
+                                    ? 72
+                                    : 62),
                     backgroundColor: AppColors.surface,
                     foregroundColor: AppColors.textPrimary,
                     padding: EdgeInsets.symmetric(
@@ -62,11 +71,18 @@ class AnswerGrid extends StatelessWidget {
                   ),
                   onPressed: () => onPick(option),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(option,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: duo ? 20 : 17,
-                            fontWeight: FontWeight.w600)),
+                    if (compact)
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(option,
+                              style: const TextStyle(
+                                  fontSize: 17, fontWeight: FontWeight.w600)))
+                    else
+                      Text(option,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: duo ? 20 : 17,
+                              fontWeight: FontWeight.w600)),
                     if (duo && _details.containsKey(option)) ...[
                       const SizedBox(height: 6),
                       Text(_details[option]!,
@@ -254,7 +270,12 @@ class PracticePiano extends StatelessWidget {
 }
 
 class ReadingStaff extends StatelessWidget {
-  const ReadingStaff({super.key, required this.midi, required this.bass});
+  const ReadingStaff(
+      {super.key,
+      required this.midi,
+      required this.bass,
+      this.compact = false});
+  final bool compact;
   final int midi;
   final bool bass;
 
@@ -265,10 +286,11 @@ class ReadingStaff extends StatelessWidget {
             child: CustomPaint(
                 size: const Size(double.infinity, 150),
                 painter: _Staff([midi], bass))),
-        const WaveField(height: 90),
-        Text(bass ? 'Басовый ключ' : 'Скрипичный ключ',
-            style:
-                const TextStyle(color: AppColors.primary, letterSpacing: 1.1)),
+        if (!compact) const WaveField(height: 90),
+        if (!compact || MediaQuery.sizeOf(context).height >= 470)
+          Text(bass ? 'Басовый ключ' : 'Скрипичный ключ',
+              style: const TextStyle(
+                  color: AppColors.primary, letterSpacing: 1.1)),
       ]);
 }
 
