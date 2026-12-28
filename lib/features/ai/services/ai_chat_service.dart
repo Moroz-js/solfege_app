@@ -70,17 +70,7 @@ class GeminiAiChatService implements AiChatService {
       }
       return answer.trim();
     } on FunctionException catch (error) {
-      final details = error.details;
-      final serverMessage =
-          details is Map ? details['error']?.toString().trim() : null;
       if (error.status == 401) {
-        final text = serverMessage ?? '';
-        if (text.contains('Secret API key') ||
-            text.contains('Invalid API key')) {
-          throw const AiChatException(
-            'В клиент попал секретный ключ. В браузере он отвечает 401. Нужен publishable key.',
-          );
-        }
         throw const AiChatException(
           'Сессия истекла. Войдите в аккаунт снова.',
         );
@@ -90,10 +80,8 @@ class GeminiAiChatService implements AiChatService {
           'Достигнут лимит Gemini. Попробуйте немного позже.',
         );
       }
-      throw AiChatException(
-        serverMessage?.isNotEmpty == true
-            ? serverMessage!
-            : 'Не удалось получить ответ Gemini.',
+      throw const AiChatException(
+        'Не удалось получить ответ. Повторите попытку позже.',
       );
     }
   }

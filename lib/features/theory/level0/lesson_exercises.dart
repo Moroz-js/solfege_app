@@ -71,8 +71,9 @@ Level0Step _order(String question, List<String> options, List<int> answer,
       pianoStart: pianoStart,
       replays: replays,
       feedbackCorrect: 'Верно!',
-      feedbackError:
-          'Правильный порядок — ${answer.map((i) => options[i]).join(" · ")}.');
+      feedbackError: answer.length == 1
+          ? 'Верный ответ — ${options[answer.first]}.'
+          : 'Правильный порядок — ${answer.map((i) => options[i]).join(" · ")}.');
 }
 
 Level0Step _keys(String prompt, List<int> notes,
