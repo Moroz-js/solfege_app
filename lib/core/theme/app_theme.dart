@@ -37,6 +37,7 @@ abstract final class AppTheme {
         color: AppColors.textPrimary);
     const label = TextStyle(
         fontFamily: 'Onest',
+        fontFamilyFallback: ['NotoMusic'],
         fontSize: 16,
         fontWeight: FontWeight.w600,
         height: 1.25,
