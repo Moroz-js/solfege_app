@@ -9,6 +9,10 @@ import '../coach/coach_catalog.dart';
 import '../coach/coach_controller.dart';
 import '../coach/coach_layer.dart';
 import '../practice/audio/practice_audio_player.dart';
+import '../practice/audio/synthetic_practice_audio_player.dart';
+import '../practice/screens/stage_run_screen.dart';
+import '../practice/screens/stage_list_screen.dart';
+import '../practice/trainers/stage_catalog.dart';
 import '../practice/progress/attempt.dart';
 import '../practice/progress/practice_progress_binding.dart';
 import '../practice/progress/practice_book_sync.dart';
@@ -136,12 +140,45 @@ class _MainShellScreenState extends State<MainShellScreen> {
     if (mounted) coach.arm();
   }
 
+  Future<void> _practiceThirds(PracticeProgressBinding binding) async {
+    if (!_isCurrent) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final set = binding.catalog.practiceSet('PR-03');
+    final store = binding.progress;
+    final passed = store.book.passedStages[set.id]?.toSet() ?? <int>{};
+    final open = stageOffers(set, passed)
+        .any((o) => o.stage == 2 && o.access == StageAccess.open);
+    final player = SyntheticPracticeAudioPlayer();
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => open
+              ? StageRunScreen(
+                  set: set,
+                  stage: 2,
+                  player: player,
+                  catalog: binding.catalog,
+                  clock: binding.clock,
+                  progress: store,
+                  seed: stageSessionSeed(set.id, 2, store.book.attempts.length))
+              : StageListScreen(
+                  set: set,
+                  player: player,
+                  catalog: binding.catalog,
+                  clock: binding.clock,
+                  progress: store,
+                  targetStage: 2)));
+    } finally {
+      await player.dispose();
+    }
+  }
+
   void _onCoach() {
     final coach = _coach;
     if (coach == null) return;
     if (coach.visible) _tourRunning = true;
     if (_tourRunning && coach.done && mounted) {
       _tourRunning = false;
+      if (coach.skipped) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Маршрут пройден. Сначала теория, затем практика.'),
@@ -245,12 +282,14 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     label: 'ИИ',
                     icon: Icons.auto_awesome_outlined,
                     screen: AiChatScreen(
-                        onPractice: () => setState(() => _index = 2))),
-                const _ShellTab(
+                        onPractice: () => _practiceThirds(binding))),
+                _ShellTab(
                   label: 'Профиль',
                   icon: Icons.person_outline_rounded,
                   coachId: 'nav-profile',
-                  screen: ProfileScreen(),
+                  screen: ProfileScreen(
+                      backup: AccountProgressNotice(
+                          store: binding.progress, backupOnly: true)),
                 ),
               ];
               return _Shell(
@@ -258,6 +297,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 tabs: tabs,
                 progressNotice: AccountProgressNotice(store: binding.progress),
                 onSelected: (value) {
+                  final coach = CoachScope.maybeOf(context);
+                  if (coach?.inLesson == true && value != 1) coach?.skip();
+                  FocusManager.instance.primaryFocus?.unfocus();
                   setState(() => _index = value);
                   final action = coachActionForTab(value);
                   if (action != null) CoachScope.maybeOf(context)?.note(action);
@@ -285,7 +327,10 @@ class _Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Column(children: [
-        progressNotice,
+        ConstrainedBox(
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * .32),
+            child: SingleChildScrollView(child: progressNotice)),
         Expanded(
             child: IndexedStack(
           index: index,
@@ -303,37 +348,37 @@ class _Shell extends StatelessWidget {
           ],
         ))
       ]),
-      bottomNavigationBar: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.only(bottom: 12),
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(14, 4, 14, 0),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(32),
-              child: NavigationBar(
-                height: 70,
-                surfaceTintColor: Colors.transparent,
-                backgroundColor: AppColors.surface,
-                indicatorColor: Colors.transparent,
-                selectedIndex: index,
-                onDestinationSelected: onSelected,
-                destinations: tabs
-                    .map(
-                      (tab) => NavigationDestination(
-                        icon: _navIcon(tab, selected: false),
-                        selectedIcon: _navIcon(tab, selected: true),
-                        label: tab.label,
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          )),
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : SafeArea(
+              top: false,
+              minimum: const EdgeInsets.only(bottom: 12),
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(9, 4, 9, 0),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(23),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(23),
+                  child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor:
+                          ((MediaQuery.sizeOf(context).width - 30) / 278)
+                              .clamp(1.0, 1.3),
+                      child: NavigationBar(
+                        height: 72,
+                        labelPadding: const EdgeInsets.only(top: 4),
+                        surfaceTintColor: Colors.transparent,
+                        backgroundColor: AppColors.surface,
+                        selectedIndex: index,
+                        onDestinationSelected: onSelected,
+                        destinations:
+                            tabs.map((tab) => tab.destination()).toList(),
+                      )),
+                ),
+              )),
     );
   }
 }
@@ -350,18 +395,13 @@ class _ShellTab {
   final IconData icon;
   final Widget screen;
   final String? coachId;
-}
 
-Widget _navIcon(_ShellTab tab, {required bool selected}) {
-  final icon = Icon(tab.icon,
-      color: selected ? AppColors.primary : AppColors.textMuted,
-      shadows: selected
-          ? const [Shadow(color: Color(0x998D76FA), blurRadius: 10)]
-          : null);
-  final id = tab.coachId;
-  if (id == null) return icon;
-  return CoachTarget(
-    id: id,
-    child: Padding(padding: const EdgeInsets.all(8), child: icon),
-  );
+  Widget destination() {
+    final item = NavigationDestination(
+      icon: Icon(icon, color: AppColors.textMuted),
+      selectedIcon: Icon(icon, color: AppColors.textOnAccent),
+      label: label,
+    );
+    return coachId == null ? item : CoachTarget(id: coachId!, child: item);
+  }
 }

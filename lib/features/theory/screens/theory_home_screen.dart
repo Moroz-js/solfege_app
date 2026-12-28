@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../curriculum/data/curriculum_asset_source.dart';
+import '../../coach/coach_layer.dart';
 import '../../curriculum/data/curriculum_catalog.dart';
 import '../../curriculum/models/lesson.dart';
 import '../../practice/audio/practice_audio_player.dart';
@@ -96,6 +97,7 @@ class _Home extends StatelessWidget {
           Future<void> open(Lesson lesson, Level0Plan plan,
               {bool review = false}) async {
             if (ModalRoute.of(context)?.isCurrent != true) return;
+            final coach = CoachScope.maybeOf(context);
             final store = progress;
             final session =
                 '${lesson.id}/review/${store?.book.attempts.length}';
@@ -124,6 +126,7 @@ class _Home extends StatelessWidget {
                 summaryActions: (context) => _nextStep(context, plan),
               ),
             ));
+            if (context.mounted && coach?.inLesson == true) coach?.skip();
             if (context.mounted) refresh(() {});
           }
 

@@ -58,6 +58,7 @@ class _Level0PlayerState extends State<Level0Player> {
   int get _correct => _answers.where((value) => value).length;
   int get _answered => _answers.length;
   String? _feedback;
+  final _feedbackKey = GlobalKey();
   var _summary = false;
   var _lastCorrect = false;
 
@@ -75,6 +76,13 @@ class _Level0PlayerState extends State<Level0Player> {
       _lastCorrect = correct;
       _feedback = feedback;
       _answers.add(correct);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _feedbackKey.currentContext;
+      if (mounted && target != null) {
+        Scrollable.ensureVisible(target,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+      }
     });
     if (_listeningOnly == null) widget.onGradedAnswer?.call(correct);
   }
@@ -109,6 +117,7 @@ class _Level0PlayerState extends State<Level0Player> {
   Widget build(BuildContext context) {
     final step = _step;
     final count = widget.plan.steps.length;
+    final coaching = CoachScope.maybeOf(context)?.inLesson == true;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -135,7 +144,7 @@ class _Level0PlayerState extends State<Level0Player> {
           Expanded(
             child: SingleChildScrollView(
               key: ValueKey(_summary ? count : _index),
-              padding: const EdgeInsets.symmetric(vertical: 28),
+              padding: EdgeInsets.symmetric(vertical: coaching ? 10 : 28),
               child: step == null
                   ? _summaryView(context)
                   : step.isExplanation
@@ -211,9 +220,11 @@ class _Level0PlayerState extends State<Level0Player> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            WaveField(
-                height: MediaQuery.sizeOf(context).height < 700 ? 75 : 125,
-                success: _feedback != null && _lastCorrect),
+            if (CoachScope.maybeOf(context)?.inLesson != true ||
+                MediaQuery.sizeOf(context).height >= 700)
+              WaveField(
+                  height: MediaQuery.sizeOf(context).height < 700 ? 75 : 125,
+                  success: _feedback != null && _lastCorrect),
             const SizedBox(height: 14),
             if (step.audio != null ||
                 step.sounds.isNotEmpty ||
@@ -290,6 +301,7 @@ class _Level0PlayerState extends State<Level0Player> {
             if (_feedback != null) ...[
               const SizedBox(height: 14),
               Semantics(
+                key: _feedbackKey,
                 liveRegion: true,
                 child: Text(_feedback!,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(

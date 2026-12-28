@@ -152,12 +152,14 @@ abstract final class AppTheme {
           textColor: AppColors.textPrimary,
           contentPadding: EdgeInsets.symmetric(horizontal: 16)),
       navigationBarTheme: NavigationBarThemeData(
-        indicatorColor: Colors.transparent,
+        indicatorColor: AppColors.primary,
+        indicatorShape: const StadiumBorder(),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
               fontFamily: 'Onest',
               fontSize: 11.5,
+              height: 1.16,
               letterSpacing: -.15,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               color: selected ? AppColors.primary : AppColors.textMuted);
